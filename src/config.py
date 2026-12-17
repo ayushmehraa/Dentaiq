@@ -28,10 +28,4 @@ OFFICE_PROFILES = {
 
 OFFICE_TYPES = ["managed", "partner"]
 
-REGIONS = [
-    "North",
-    "South",
-    "East",
-    "West",
-    "Central",
-]
+STATES = ["TX", "NM", "OK"]
