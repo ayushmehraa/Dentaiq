@@ -1,14 +1,3 @@
-"""
-This module will initially generate only:
-- Monthly allocated budget
-- Actual campaign cost
-- Spending rate
-- Impressions
-
-"""
-
-
-
 import numpy as np
 import pandas as pd
 from src.config import RANDOM_SEED
@@ -42,8 +31,31 @@ FREQUENCY_RANGES = {
     "Meta Ads": (1.5, 3.5)
 }
 
+CONVERSION_RATE_RANGES = {
+    "Google Ads": (0.03, 0.12),
+    "Meta Ads": (0.01, 0.06)
+}
+
+
 def generate_monthly_performance(
     campaign_definitions: pd.DataFrame, campaign_schedule:pd.DataFrame, seed = RANDOM_SEED)-> pd.DataFrame:
+    """
+    Generate monthly synthetic campaign performance.
+
+    Generates:
+    - Allocated budget
+    - Spending category
+    - Spending rate
+    - Actual cost
+    - CPM
+    - Impressions
+    - Google Ads clicks and CTR
+    - Meta Ads reach and frequency
+
+    Returns:
+        pandas.DataFrame
+    """
+    
     
     required_campaign_columns = [
         "campaign_id",
@@ -178,6 +190,93 @@ def generate_monthly_performance(
         
         impressions = int(round((actual_cost / cpm) * 1000))
         
+        if platform == "Google Ads":
+
+            min_ctr, max_ctr = CTR_RANGES[platform]
+
+            ctr = round(
+                float(rng.uniform(min_ctr, max_ctr)),
+                4
+            )
+
+            clicks = int(round(impressions * ctr))
+
+            reach = None
+            frequency = None
+
+            # Generate platform-reported conversions
+            min_conversion_rate, max_conversion_rate = (
+                CONVERSION_RATE_RANGES[platform]
+            )
+
+            conversion_rate = float(
+                rng.uniform(
+                    min_conversion_rate,
+                    max_conversion_rate
+                )
+            )
+
+            conversions = int(
+                round(clicks * conversion_rate)
+            )
+
+
+        # ----------------------------------------------
+        # 6E. Generate Meta Ads reach and results
+        # ----------------------------------------------
+
+        elif platform == "Meta Ads":
+
+            min_frequency, max_frequency = FREQUENCY_RANGES[platform]
+
+            frequency = round(
+                float(
+                    rng.uniform(
+                        min_frequency,
+                        max_frequency
+                    )
+                ),
+                4
+            )
+
+            reach = int(round(impressions / frequency))
+
+            clicks = None
+            ctr = None
+
+            # Generate platform-reported results
+            min_conversion_rate, max_conversion_rate = (
+                CONVERSION_RATE_RANGES[platform]
+            )
+
+            conversion_rate = float(
+                rng.uniform(
+                    min_conversion_rate,
+                    max_conversion_rate
+                )
+            )
+
+            conversions = int(
+                round(reach * conversion_rate)
+            )
+        
+        # ----------------------------------------------
+        # 6F. Calculate CPC and CPA
+        # ----------------------------------------------
+
+        if platform == "Google Ads":
+            cpc = round(actual_cost / clicks, 2) if clicks > 0 else 0
+
+        elif platform == "Meta Ads":
+            cpc = round(actual_cost / reach, 2) if reach > 0 else 0
+
+        cpa = (
+            float(np.round(actual_cost / conversions, 2))
+            if conversions > 0
+            else 0.0
+        )
+        
+        
         records.append({
             "campaign_id": row["campaign_id"],
             "office_id": row["office_id"],
@@ -189,9 +288,25 @@ def generate_monthly_performance(
             "spending_rate": round(spending_rate, 4),
             "actual_cost": actual_cost,
             "cpm": round(cpm, 2),
-            "impressions": impressions
+            "impressions": impressions,
+            "clicks": clicks,
+            "reach": reach,
+            "ctr": round(clicks / impressions, 4) if clicks is not None else None,
+            "frequency": round(impressions / reach, 4) if reach is not None else None,
+            "conversions": conversions,
+            "conversion_rate": round(conversion_rate, 4),
+            "cpc": cpc,
+            "cpa": cpa
         })
         
     performance_df = pd.DataFrame(records)
+    # Use nullable integers because each platform has
+    # one count metric that does not apply.
+    performance_df["clicks"] = performance_df["clicks"].astype(
+        "Int64"
+    )
 
+    performance_df["reach"] = performance_df["reach"].astype(
+        "Int64"
+    )
     return performance_df      
