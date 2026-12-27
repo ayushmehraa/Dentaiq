@@ -20,7 +20,7 @@ def generate_offices():
     # Independent, reproducible random generators
     rng = np.random.default_rng(RANDOM_SEED)
 
-    fake = Faker()
+    fake = Faker("en_US")
     fake.seed_instance(RANDOM_SEED)
 
     # Create office personalities
