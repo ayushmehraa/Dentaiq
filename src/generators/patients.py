@@ -10,8 +10,7 @@ def generate_patients(n_patients:int = 10_000, seed:int=42)->pd.DataFrame:
     Each row represents one unique synthetic person.
     This dataset is hidden ground truth and is not a PMS export.
     """
-    if not isinstance(n_patients, int) or isinstance(n_patients, bool) or n_patients <= 0:
-        raise ValueError("n_patients must be a positive integer.")
+    
     
     if n_patients<=0:
         raise ValueError("n_patients should be greater than 0")
@@ -19,7 +18,7 @@ def generate_patients(n_patients:int = 10_000, seed:int=42)->pd.DataFrame:
     # Reproducibility
     rng = np.random.default_rng(seed)
     faker = Faker("en_US")
-    Faker.seed_instance(seed)
+    faker.seed_instance(seed)
     
     patients = []
     
