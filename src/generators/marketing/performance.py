@@ -38,7 +38,7 @@ CONVERSION_RATE_RANGES = {
 
 
 def generate_monthly_performance(
-    campaign_definitions: pd.DataFrame, campaign_schedule:pd.DataFrame, seed = RANDOM_SEED)-> pd.DataFrame:
+    campaign_definitions: pd.DataFrame, campaign_schedule:pd.DataFrame, seed = RANDOM_SEED, budget_overrides: dict | None = None, rng=None,)-> pd.DataFrame:
     """
     Generate monthly synthetic campaign performance.
 
@@ -118,7 +118,8 @@ def generate_monthly_performance(
     ):
         raise ValueError("Invalid initial campaign budget found.")
     
-    rng = np.random.default_rng(seed)
+    if rng is None:
+        rng = np.random.default_rng(seed)
     
     # Only active campaign-month combination generate performance
     active_schedule = campaign_schedule.loc[campaign_schedule["is_active"]].copy()
@@ -170,8 +171,22 @@ def generate_monthly_performance(
         # print(row.index.tolist())
 
         # platform = row["platform"]
-        platform = row['platform']
-        allocated_budget = float(row['initial_monthly_budget'])
+        platform = row["platform"]
+
+        if budget_overrides is not None:
+            allocated_budget = float(
+                budget_overrides.get(
+                    row["campaign_id"],
+                    row["initial_monthly_budget"]
+                )
+            )
+        else:
+            allocated_budget = float(row["initial_monthly_budget"])
+
+        if not np.isfinite(allocated_budget) or allocated_budget <= 0:
+            raise ValueError(
+                f"Invalid allocated budget for campaign: {row['campaign_id']}"
+            )
         
         spending_category = rng.choice(
             SPENDING_CATEGORIES,
